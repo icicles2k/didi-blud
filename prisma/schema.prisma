@@ -1,0 +1,63 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InfractionType {
+  WARN
+  NOTE
+  TIMEOUT
+  UNTIMEOUT
+  BAN
+  UNBAN
+}
+
+enum InfractionSource {
+  MANUAL
+  AUTOMOD
+}
+
+model Infraction {
+  id            String           @id @db.VarChar(12)
+  guildId       String
+  type          InfractionType
+  source        InfractionSource @default(MANUAL)
+  userId        String
+  moderatorId   String
+  reason        String
+  /// The offending message content (automod infractions only).
+  content       String?
+  /// Length of a timeout in milliseconds.
+  durationMs    BigInt?
+  /// When a timeout ends. Used to send the "you've been unmuted" DM after restarts too.
+  endsAt        DateTime?
+  endNotified   Boolean          @default(false)
+  issuedAt      DateTime         @default(now())
+  /// After this date the infraction no longer counts towards automod escalation
+  /// and is hidden from the default warnings list. Null means it never expires.
+  expiresAt     DateTime?
+
+  @@index([guildId, userId])
+  @@index([expiresAt])
+  @@index([type, endsAt, endNotified])
+}
+
+model ErrorReport {
+  /// UUID shown to the user so staff can look the error up.
+  id        String   @id @db.Uuid
+  command   String?
+  userId    String?
+  guildId   String?
+  channelId String?
+  name      String
+  message   String
+  stack     String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
